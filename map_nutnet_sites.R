@@ -93,14 +93,14 @@ map <- ggplot() +
           fill = "white")+
           #fill = "#DCE7D5", 
           #color = "#9DB08C", linewidth = 0.15) +
-  geom_point(data = sites_33,
+  geom_point(data = sites_31,
              aes(x = longitude, y = latitude,
-                 fill=max_year
+                 fill=site_code
                  #fill = "green4",
                  #alpha=0.5
                  ),
              shape = 21, 
-             size = 4, stroke = 0.8,
+             size = 2, stroke = 0.8,
              #fill = "#B89942",
              #fill = "#108050",
              color = "black",alpha=0.9
@@ -108,7 +108,7 @@ map <- ggplot() +
   #coord_sf(xlim = c(-170, 180), ylim = c(-58, 78), expand = F) +
   #labs(title = paste0("Sitios NutNet utilizados en el análisis (n = ", nrow(sites_33), ")")) +
   theme_void() +
-  scale_fill_viridis_c(option = "turbo",direction = 1)+
+  scale_fill_viridis_d(option = "turbo",direction = 1)+
   theme(
     #plot.title = element_text(face = "bold", size = 15, color = "#1B3A1C",
      #                         hjust = 0, margin = margin(b = 10)),
@@ -117,7 +117,7 @@ map <- ggplot() +
     #plot.margin = margin(10, 15, 10, 15),
     plot.margin = margin(t = 5, r = 5, b = 5, l = 5),
     #legend.position = "bottom",
-    legend.position = "right",
+    legend.position = "bottom",
     legend.title = element_blank()
   )
 
