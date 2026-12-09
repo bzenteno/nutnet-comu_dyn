@@ -1,6 +1,5 @@
-# Mapa global de los 33 sitios NutNet utilizados en el analisis
-# (mismo criterio de seleccion que en "2.processes.R" y "3.glmulti analysis.R":
-#  series con year_trt > 9, excluyendo doane.us, gilb.za y cereep.fr)
+# Global map of the 31 NutNet sites used in this research
+
 
 library(tidyverse)
 library(sf)
@@ -12,9 +11,7 @@ library(patchwork)
 library(ggnewscale)
 
 
-# 1. datos ----
-
-# Ajustar la ruta al archivo de metadatos por parcela de NutNet
+# 1. data ----
 
 selected_sites<-read.csv("my_data/selected_sites.csv")
 metadat <- read.csv("./nutnet_data/comb-by-plot-2025-12-09.csv", sep = ";")
@@ -27,19 +24,28 @@ sites_31 <- selected_sites %>%
     by = "site_code"
   )
   
-  
- 
-nrow(sites_33) # 33
 
-write.csv(sites_31, "./my_data/nutnet_31sites_coords.csv", row.names = FALSE)
 
-# 2. mapa base ----
+#read.csv("./my_data/nutnet_31sites_coords.csv",row.names = F)
+# 2. base map ----
 
 world <- ne_countries(scale = "medium", returnclass = "sf")
 
-# 3. biomas (MAT/MAP) ----
+# 3. biomes (MAT/MAP) ----
 
 climdat <- read.csv("./nutnet_data/comb-by-plot-clim-soil-2025-12-09.csv")
+
+mat_map_dat <- selected_sites %>%
+  left_join(climdat %>%
+              dplyr::select(site_code,site_name,
+                            country,continent,
+                            habitat,MAT_v2,MAP_v2)%>%
+              distinct(site_code, .keep_all = T),
+            by = "site_code") %>%
+  mutate(MAP_v2 = as.numeric(MAP_v2),
+         MAT_v2 = as.numeric(MAT_v2))%>%
+  mutate(MAP_v2 = MAP_v2/10)
+  
 
 mat_map_dat <- metadat %>%
   group_by(site_code) %>%
@@ -58,26 +64,25 @@ mat_map_dat <- metadat %>%
   mutate(MAP_v2 = MAP_v2/10)
 
 
-
+# 4. whittaker plot
 whitt_plot <- whittaker_base_plot()+
   
-  # 1. Reiniciamos la escala de fill para las capas siguientes
+
   new_scale_fill() + 
   
-  # 2. Agregamos tus puntos con su propio mapeo de fill
+
   geom_point(data = mat_map_dat, 
              aes(x = MAT_v2, y = MAP_v2, fill = factor(max_year)),
-             shape = 21, size = 4, colour = "black"#,
-             #fill = "#108050"
+             shape = 21, size = 4,
+             fill = "#108050",
+             color = "black",alpha=0.7
              ) +
-  
-  # 3. Esta escala de viridis ahora se aplicará SOLO a los puntos
-  scale_fill_viridis_d(option = "turbo",guide="none") +
-  
-  # El resto de tu configuración original
-  scale_x_continuous(name = "Temperatura Anual Media (°C)", 
+
+  scale_x_continuous(#name = "Temperatura Anual Media (°C)",
+                     name = "Mean Annual Temperature (°C)",
                      limits = c(-15, 30), expand = c(0, 0)) +
-  scale_y_continuous(name = "Precipitación\nAnual Media (cm)", 
+  scale_y_continuous(#name = "Precipitación\nAnual Media (cm)",
+                     name = "Mean Annual\nPrecipitation (cm)",
                      limits = c(0, 450), expand = c(0, 0)) +
   theme_pubr() + 
   theme(legend.position = "right",
@@ -85,45 +90,32 @@ whitt_plot <- whittaker_base_plot()+
 
 whitt_plot
 
-# 4. global_map_plot ----
+# 4. global map plot ----
 
 map <- ggplot() +
   geom_sf(data = world, 
-          color = "#808070", linewidth = 0.05,
+          color = "#908070", linewidth = 0.1,
           fill = "white")+
-          #fill = "#DCE7D5", 
-          #color = "#9DB08C", linewidth = 0.15) +
+
   geom_point(data = sites_31,
-             aes(x = longitude, y = latitude,
-                 fill=site_code
-                 #fill = "green4",
-                 #alpha=0.5
+             aes(x = longitude, y = latitude
                  ),
              shape = 21, 
-             size = 2, stroke = 0.8,
-             #fill = "#B89942",
-             #fill = "#108050",
-             color = "black",alpha=0.9
+             size = 3, #stroke = 0.8,
+             fill = "#108050",
+             color = "black",alpha=0.7
              ) +
-  #coord_sf(xlim = c(-170, 180), ylim = c(-58, 78), expand = F) +
-  #labs(title = paste0("Sitios NutNet utilizados en el análisis (n = ", nrow(sites_33), ")")) +
   theme_void() +
-  scale_fill_viridis_d(option = "turbo",direction = 1)+
   theme(
-    #plot.title = element_text(face = "bold", size = 15, color = "#1B3A1C",
-     #                         hjust = 0, margin = margin(b = 10)),
-    #panel.background = element_rect(fill = "#F5F8F3", color = NA),
-    #plot.background = element_rect(fill = "white", color = NA),
-    #plot.margin = margin(10, 15, 10, 15),
     plot.margin = margin(t = 5, r = 5, b = 5, l = 5),
-    #legend.position = "bottom",
     legend.position = "bottom",
     legend.title = element_blank()
   )
 
 print(map)
 
-figura_final <- (map / wrap_elements(whitt_plot)) +
+# 7. final plot
+final_plot <- (map / wrap_elements(whitt_plot)) +
   plot_layout(heights = c(1.5, 1),
               guides = "collect",
               ) & 
@@ -132,7 +124,7 @@ figura_final <- (map / wrap_elements(whitt_plot)) +
     legend.box = "horizontal"
   ) & plot_annotation(tag_levels = "a")
 
-figura_final
+final_plot
 
 #ggsave("./analysis/results/nutnet_sites_map.png", figura_final,
  #      width = 13, height = 6.2, dpi = 300, bg = "white")
@@ -140,6 +132,11 @@ figura_final
 
 #ggsave("./analysis/results/nutnet_sites_map_whittaker.png", figura_final,
  #      width = 13, height = 6.2, dpi = 300, bg = "white")
+
+ggsave("./results/fig2_map-and-whittaker.png",
+       final_plot,
+       width = 16.03,height = 14.02,units = "cm",
+       dpi = 300, bg = "white")
 
 ## sites table
 
