@@ -9,7 +9,7 @@ glmulti_centroiddist_result<-read.csv("./analysis/results/glmulti_centrdoiddist_
 metadat_<-read.csv("./nutnet_data/comb-by-plot-clim-soil-2025-12-09.csv", sep = ",",
                    na.strings = c("NULL", "", "N/A")) 
 
-
+temp_anom <- read.csv("./my_data/temp_anom.csv")
 sites <- read.csv("./my_data/selected_sites.csv")
 sites<-sites%>%dplyr::select(site_code)
 
@@ -41,7 +41,7 @@ sync_dat <- read.csv("./my_data/synchrony_data.csv")
 sp_stab_dat <- read.csv("./my_data/control_max_stability.csv")
 
 
-df <- dif_variance_df%>%select(site_code,centroid_distance,diff_variance,category_2) %>%
+df <- dif_variance_dat%>%select(site_code,centroid_distance,diff_variance,category_2) %>%
   left_join(amb_metadat %>%
               select(site_code,#max_year,
                      burned,
@@ -54,7 +54,9 @@ df <- dif_variance_df%>%select(site_code,centroid_distance,diff_variance,categor
   left_join(rich_dat,by="site_code")%>%
   left_join(sp_stab_dat%>%
               select(site_code,Control_stability),by="site_code")%>%
-  left_join(sync_dat,by="site_code")
+  left_join(sync_dat,by="site_code") %>%
+  left_join(temp_anom%>%
+              dplyr::select(site_code,avg_cvT),by="site_code")
 
 # libraries ----
 library(viridis)
@@ -73,6 +75,7 @@ library(glmulti)
 predictors2 <- c(
   
   "TEMP_VAR_v2",
+  "avg_cvT",
   #"TEMP_WET_Q_v2", #NEW!
   "log(MAP_v2)",
   "log(richness)",
