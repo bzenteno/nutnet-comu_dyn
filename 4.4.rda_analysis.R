@@ -28,7 +28,7 @@ sitios_excl   <- c("sevi.us",
                    "hero.uk", "kiny.au", "marc.ar"
 )  # [documentar motivo]
 sindrome_excl <- "eqmean_eqvar"  # sitios sin cambio composicional ni de dispersión
-n_perm        <- 9999
+n_perm        <- 999
 
 # Variables de respuesta (matriz Y)
 vars_Y <- c("d_richness_change", "d_evenness_change", "d_rank_change",
@@ -51,16 +51,16 @@ vars_X <- c(
 
 
 # 2. CARGA DE DATOS ------------------------------------------------------------
-selected_sites <- read.csv("my_data/selected_sites.csv") %>% select(site_code)
+selected_sites <- read.csv("./my_data/selected_sites.csv") %>% dplyr::select(site_code)
 
-metadata     <- read.csv("nutnet_data/comb-by-plot-2025-12-09.csv", sep = ";")
-metadat_clim <- read.csv("nutnet_data/comb-by-plot-clim-soil-2025-12-09.csv",
+metadata     <- read.csv("./nutnet_data/comb-by-plot-2025-12-09.csv", sep = ";")
+metadat_clim <- read.csv("./nutnet_data/comb-by-plot-clim-soil-2025-12-09.csv",
                          na.strings = c("NULL", "", "N/A"))
 
-rac_change <- read.csv("my_data/RAC_change_results.csv")[, -1]
-rac_diff   <- read.csv("my_data/RAC_diff_results.csv")
+rac_change <- read.csv("./my_data/RAC_change_results.csv")[, -1]
+rac_diff   <- read.csv("./my_data/RAC_diff_results.csv")
 
-sindromes   <- read.csv("results/centroid-dist_variance-diff.csv")[, -1]
+sindromes   <- read.csv("./results/centroid-dist_variance-diff.csv")[, -1]
 suelo       <- read.csv("my_data/soil-data_summarised.csv")
 comunidad   <- read.csv("my_data/richness_evennes.csv")
 clima_inter <- read.csv("my_data/temp_anom.csv")
@@ -79,7 +79,7 @@ parcelas <- selected_sites %>%
 d_cambio <- parcelas %>%
   left_join(rac_change, by = c("site_code", "plot", "trt")) %>%
   filter(year_trt2 > anio_min+1) %>%
-  select(site_code, block, year_trt2, trt,
+  dplyr::select(site_code, block, year_trt2, trt,
          richness_change, evenness_change, rank_change, gains, losses) %>%
   pivot_wider(names_from  = trt,
               values_from = c(richness_change, evenness_change, rank_change,
@@ -106,19 +106,19 @@ d_dif <- rac_diff %>%
 
 # 4. PREDICTORES A NIVEL DE SITIO (X) ------------------------------------------
 predictores <- selected_sites %>%
-  left_join(sindromes %>% select(site_code, category_2), by = "site_code") %>%
+  left_join(sindromes %>% dplyr::select(site_code, category_2), by = "site_code") %>%
   left_join(metadat_clim %>%
-              select(site_code, MAP_v2, MAT_v2, MAP_VAR_v2, 
+              dplyr::select(site_code, MAP_v2, MAT_v2, MAP_VAR_v2, 
                      MAT_RANGE_v2,site_richness,TEMP_VAR_v2,
                      AI) %>%
               distinct(),
             by = "site_code") %>%
   left_join(suelo %>%
               filter(trt == "Control") %>%
-              select(site_code, pct_N, ppm_P, ppm_K, pH),
+              dplyr::select(site_code, pct_N, ppm_P, ppm_K, pH),
             by = "site_code") %>%
-  left_join(comunidad   %>% select(-any_of("X")), by = "site_code") %>%
-  left_join(clima_inter %>% select(-any_of("X")), by = "site_code") %>%
+  left_join(comunidad   %>% dplyr::select(-any_of("X")), by = "site_code") %>%
+  left_join(clima_inter %>% dplyr::select(-any_of("X")), by = "site_code") %>%
   # Transformaciones para reducir asimetría
   mutate(MAP_v2   = log(MAP_v2),
          pct_N    = log(pct_N),
@@ -148,14 +148,14 @@ print(table(datos$category_2) / bloques_max)  # n de sitios por síndrome
 # Matriz Y estandarizada (media 0, varianza 1)
 Y_sc <- datos %>%
   column_to_rownames("sample_id") %>%
-  select(all_of(vars_Y)) %>%
+  dplyr::select(all_of(vars_Y)) %>%
   as.matrix() %>%
   scale()
 
 # Matriz X: síndrome + predictores estandarizados
 X <- datos %>%
   column_to_rownames("sample_id") %>%
-  select(site_code, category_2, all_of(vars_X)) %>%
+  dplyr::select(site_code, category_2, all_of(vars_X)) %>%
   mutate(across(all_of(vars_X), ~ as.numeric(scale(.x))))
 
 # Controles
@@ -275,7 +275,7 @@ library(permute)
 
 FIG_LANGS   <- c("es", "en")
 OUT_DIR     <- "./results"
-N_PERM      <- 9999             # permutations for axis and marginal tests
+N_PERM      <- 999             # permutations for axis and marginal tests
 SCALING     <- 3                # symmetric scaling, used in all panels
 SIGN_AXES   <- c(-1, 1)         # sign of RDA1 and RDA2 (arbitrary; applied to all panels)
 ARROW_FILL  <- 0.85             # predictor arrows span this fraction of the site cloud
