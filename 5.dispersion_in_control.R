@@ -2,15 +2,15 @@ library(tidyverse)
 library(ggpubr)
 library(viridis)
 
-dat_disp <- read.csv("analysis/results/variance_by_trt_block.csv")
+dat_disp <- read.csv("./results/variance_by_trt_block.csv")
 
-dat_synd <- read.csv("analysis/results/centroid-dist_variance-diff.csv")
+dat_synd <- read.csv("./results/centroid-dist_variance-diff.csv")
 
-sites <- read.csv("my_data/selected_sites.csv")
+sites <- read.csv("./my_data/selected_sites.csv")
 
-dat_rich <- read.csv("my_data/richness_evennes.csv")
+dat_rich <- read.csv("./my_data/richness_evennes.csv")
 
-metadat <- read.csv("nutnet_data/comb-by-plot-clim-soil-2025-12-09.csv")
+metadat <- read.csv("./nutnet_data/comb-by-plot-clim-soil-2025-12-09.csv")
 
 df <- sites %>%
   left_join(dat_synd%>%dplyr::select(site_code,category_impact),
@@ -48,6 +48,14 @@ library(multcompView)
 
 df_res<-data.frame(cld(emmeans(m_1,~category_impact|trt),Letters = letters))
 
+df_res <- df_res %>%
+  mutate(syndrome = case_when(
+    category_impact == "Δ Mean, - Variance" ~ "Convergence",
+    category_impact == "Δ Mean, + Variance" ~ "Divergence",
+    category_impact == "Δ Mean, = Variance" ~ "Parallel change"
+  ))
+
+write.csv(df_res, "./results/natural_variability.csv")
 
 ggplot(df_res,
        aes(category_impact,emmean,fill=category_impact))+
@@ -66,7 +74,3 @@ ggplot(df_res,
         axis.ticks.x = element_blank(),
         legend.title = element_blank())
 
-
-
-ggplot(df,aes(as.numeric(MAP_VAR_v2),RAIN_PET,colour = category_impact))+
-  geom_point(size=4)
