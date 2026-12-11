@@ -207,6 +207,18 @@ var_part <- do.call(varpart, c(list(Y_sc),
 print(var_part)
 
 
+
+X_site <- X[!duplicated(X$site_code), ]   # same order as sites / site_mean()
+Y_site <- site_mean(Y_sc)
+
+# Share of total variance that lies between sites (ceiling for site-level predictors)
+sum(scale(Y_site, scale = FALSE)^2) * max_blocks / sum(Y_sc^2)
+
+var_part_site <- do.call(varpart, c(list(Y_site),
+                                    unname(lapply(predictor_blocks, make_formula, response = "")),
+                                    list(data = X_site)))
+var_part_site
+
 # 8. FINAL MODEL: SYNDROME + BIOTIC BLOCK --------------------------------------
 rda_final <- rda(make_formula("Y_sc", final_terms), data = X)
 
